@@ -1,0 +1,34 @@
+name: iOS Build
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unzip project
+        run: unzip -q KnowledgeClass_fixed.zip
+      - uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+      - name: Build (unsigned)
+        working-directory: KnowledgeClass
+        run: |
+          xcodebuild -project KnowledgeClass.xcodeproj \
+            -scheme KnowledgeClass -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" build
+      - name: Make IPA
+        working-directory: KnowledgeClass
+        run: |
+          mkdir Payload
+          cp -R build/Build/Products/Release-iphoneos/KnowledgeClass.app Payload/
+          zip -qry ../KnowledgeClass-unsigned.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: KnowledgeClass-IPA
+          path: KnowledgeClass-unsigned.ipa
